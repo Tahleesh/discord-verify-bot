@@ -34,7 +34,6 @@ const db = mysql.createPool({
   database: process.env.DB_NAME
 });
 
-
 // ===================== TEMP STORAGE =====================
 const verificationCodes = new Map();
 
@@ -48,9 +47,9 @@ const transporter = nodemailer.createTransport({
 });
 
 // ===================== SERVER SETTINGS =====================
-const SERVER_ID = '1469423215196770468';
-const VERIFY_CHANNEL_ID = '1469452854535258232';
-const SELECT_CHANNEL_ID = '1470015706107084895';
+const SERVER_ID = process.env.SERVER_ID;
+const VERIFY_CHANNEL_ID = process.env.VERIFY_CHANNEL_ID;
+const SELECT_CHANNEL_ID = process.env.SELECT_CHANNEL_ID;
 
 // ===================== AUTO ROLE =====================
 client.on('guildMemberAdd', async member => {
@@ -104,7 +103,7 @@ client.once('ready', async () => {
       components: [verifyRow]
     });
 
-    // EMAIL LOOKUP PANEL + BAN PANEL
+    // ADMIN PANEL
     const selectRow = new ActionRowBuilder().addComponents(
       new ButtonBuilder()
         .setCustomId('get_email')
@@ -136,12 +135,9 @@ client.once('ready', async () => {
 client.on(Events.InteractionCreate, async interaction => {
   try {
 
-    // VERIFY BUTTON
     if (interaction.isButton() && interaction.customId === 'verify_start') {
       try {
-        await interaction.user.send(
-          '🎓 أرسل إيميلك الجامعي:\n`name@students.ptuk.edu.ps`'
-        );
+        await interaction.user.send('🎓 أرسل إيميلك الجامعي:\n`name@students.ptuk.edu.ps`');
 
         verificationCodes.set(interaction.user.id, { step: 'email' });
 
@@ -158,7 +154,6 @@ client.on(Events.InteractionCreate, async interaction => {
       }
     }
 
-    // GET EMAIL BUTTON
     if (interaction.isButton() && interaction.customId === 'get_email') {
       const modal = new ModalBuilder()
         .setCustomId('email_lookup_modal')
@@ -177,7 +172,6 @@ client.on(Events.InteractionCreate, async interaction => {
       return interaction.showModal(modal);
     }
 
-    // EMAIL LOOKUP MODAL
     if (interaction.isModalSubmit() && interaction.customId === 'email_lookup_modal') {
       const userId = interaction.fields.getTextInputValue('discord_id_input');
 
@@ -195,7 +189,6 @@ client.on(Events.InteractionCreate, async interaction => {
       });
     }
 
-    // BAN / UNBAN BUTTONS
     if (interaction.isButton() && ['ban_user', 'unban_user'].includes(interaction.customId)) {
       const modal = new ModalBuilder()
         .setCustomId(interaction.customId === 'ban_user' ? 'ban_modal' : 'unban_modal')
@@ -214,13 +207,11 @@ client.on(Events.InteractionCreate, async interaction => {
       return interaction.showModal(modal);
     }
 
-    if (interaction.isModalSubmit() && interaction.customId === 'ban_modal') {
+    if (interaction.isModalSubmit() && interaction.customId === 'ban_modal')
       return handleBan(interaction, interaction.fields.getTextInputValue('input'));
-    }
 
-    if (interaction.isModalSubmit() && interaction.customId === 'unban_modal') {
+    if (interaction.isModalSubmit() && interaction.customId === 'unban_modal')
       return handleUnban(interaction, interaction.fields.getTextInputValue('input'));
-    }
 
   } catch (err) {
     console.error('Interaction error:', err);
@@ -234,7 +225,6 @@ client.on('messageCreate', async message => {
   const userData = verificationCodes.get(message.author.id);
   if (!userData) return;
 
-  // EMAIL STEP
   if (userData.step === 'email') {
     const email = message.content.trim();
 
@@ -255,7 +245,6 @@ client.on('messageCreate', async message => {
     return message.reply('📨 تم إرسال الكود — أرسله هنا');
   }
 
-  // CODE STEP
   if (userData.step === 'code') {
     if (message.content.trim() !== userData.code.toString())
       return message.reply('❌ الكود خاطئ');
@@ -309,12 +298,10 @@ async function handleBan(interaction, input) {
   await member.roles.set([bannedRole]);
   await db.query('UPDATE verified_users SET banned = 1 WHERE discord_id = ?', [userId]);
 
-  // ✅ SEND DM TO BANNED USER
   try {
     await member.send(
       `🚫 **لقد تم حظرك من السيرفر** بسبب انتهاكك أحد القوانين.\n\n` +
-      `📩 لأي استفسار توجه إلى:\n` +
-      `🎫 **Ticket → ticket → Create Ticket**\n\n` +
+      `🎫 **Ticket → ticket → Create Ticket**\n` +
       `🕒 سيتم الرد عليك قريبًا.`
     );
   } catch {}
@@ -357,4 +344,3 @@ if (!process.env.DISCORD_TOKEN) {
 }
 
 client.login(process.env.DISCORD_TOKEN);
-
