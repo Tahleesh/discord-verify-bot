@@ -28,11 +28,12 @@ const client = new Client({
 
 // ===================== DATABASE =====================
 const db = mysql.createPool({
-  host: 'localhost',
-  user: 'root',
-  password: '',
-  database: 'discord_verify'
+  host: process.env.DB_HOST,
+  user: process.env.DB_USER,
+  password: process.env.DB_PASS,
+  database: process.env.DB_NAME
 });
+
 
 // ===================== TEMP STORAGE =====================
 const verificationCodes = new Map();
@@ -356,3 +357,4 @@ if (!process.env.DISCORD_TOKEN) {
 }
 
 client.login(process.env.DISCORD_TOKEN);
+
